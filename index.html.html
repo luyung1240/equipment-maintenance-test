@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校園大樓設備報修與維護管理系統 | 工程科技大樓</title>
+    <!-- 載入 Tailwind CSS 用於響應式排版 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Chart.js 用於修繕進度圖表視覺化 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 載入 Google Fonts Noto Sans TC 確保中文字體清晰美觀 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #f1f5f9;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列：系統標題、雙 API 連線狀態、API 設定按鈕、我要報修按鈕 -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <!-- 左側：標題與雙 API 狀態徽章 -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-600 p-2.5 rounded-xl shadow-inner shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight">校園大樓設備報修與維護管理系統</h1>
+                            <span id="connectionModeBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                                連線 Google Sheets 雙分頁 API 中...
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-400">
+                            <span>工程科技大樓 (1F ~ 6F)</span>
+                            <span>•</span>
+                            <span id="apiLatencyText" class="font-mono text-emerald-400">HTTP GET 準備中</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側：功能按鈕組 -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openApiInspectorModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+                        </svg>
+                        <span>檢視 API 來源</span>
+                    </button>
+
+                    <button onclick="loadDualSheetData()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer" title="重新透過 HTTP GET 讀取兩份試算表">
+                        <svg id="refreshSpinner" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span>重整資料</span>
+                    </button>
+
+                    <button onclick="openNewReportModal()" class="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-md shadow-blue-900/30 transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span>我要報修</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 全域提示 Toast -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-sm">
+            <span class="text-emerald-400 font-bold">✓</span>
+            <span id="toastMessage">資料已更新</span>
+        </div>
+    </div>
+
+    <!-- 主內容容器 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. 上方 4 張 KPI 數據卡片（完全對應手繪草圖上方四格） -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="報修統計指標">
+            <!-- 卡片 1：報修設備總數 -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-bold text-slate-500">報修設備總數</span>
+                    <span class="p-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-mono">TOTAL</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpiTotalRepairs" class="text-3xl sm:text-4xl font-bold text-slate-800">--</span>
+                    <span id="kpiInventoryRef" class="text-xs text-slate-400">清冊共 -- 台</span>
+                </div>
+            </div>
+
+            <!-- 卡片 2：已修繕 -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-bold text-slate-500">已修繕</span>
+                    <span class="p-2 bg-emerald-50 text-emerald-600 rounded-xl text-xs font-bold">DONE</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpiCompletedRepairs" class="text-3xl sm:text-4xl font-bold text-emerald-600">--</span>
+                    <span class="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full font-medium">已完成結案</span>
+                </div>
+            </div>
+
+            <!-- 卡片 3：待修繕 -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-bold text-slate-500">待修繕</span>
+                    <span class="p-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold">PENDING</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpiPendingRepairs" class="text-3xl sm:text-4xl font-bold text-rose-600">--</span>
+                    <span id="kpiUrgentCount" class="text-xs text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full font-bold">其中 0 件緊急</span>
+                </div>
+            </div>
+
+            <!-- 卡片 4：完成率 -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-bold text-slate-500">完成率</span>
+                    <span class="p-2 bg-blue-50 text-blue-600 rounded-xl text-xs font-bold">RATE</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpiCompletionRate" class="text-3xl sm:text-4xl font-bold text-blue-600">--%</span>
+                    <div class="w-20 bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div id="kpiRateBar" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 中間雙欄主區塊：左側「報修表」 + 右側「修繕進度長條圖」（完全對齊草圖中段） -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+            <!-- 左側：報修表卡片 (7 欄) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/90 flex flex-col overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span>📋 報修表</span>
+                            <span class="text-xs font-normal text-slate-400">（勾選核取方塊可填寫修繕紀錄並更新進度）</span>
+                        </h2>
+                    </div>
+
+                    <!-- 報修表篩選按鈕群組 -->
+                    <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 self-start sm:self-auto gap-0.5">
+                        <button type="button" onclick="setRepairFilter('ALL')" id="tab-ALL" class="filter-tab px-2.5 py-1 text-xs font-bold rounded-lg bg-white text-slate-800 shadow-sm transition cursor-pointer">
+                            全部
+                        </button>
+                        <button type="button" onclick="setRepairFilter('PENDING')" id="tab-PENDING" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            未完成
+                        </button>
+                        <button type="button" onclick="setRepairFilter('COMPLETED')" id="tab-COMPLETED" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                            已完成
+                        </button>
+                        <button type="button" onclick="setRepairFilter('URGENT')" id="tab-URGENT" class="filter-tab px-2.5 py-1 text-xs font-medium rounded-lg text-rose-600 hover:text-rose-700 transition cursor-pointer">
+                            🚨 僅看緊急
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 報修列表格 -->
+                <div class="overflow-x-auto overflow-y-auto max-h-[380px] flex-1">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 bg-slate-50 z-10 border-b border-slate-200">
+                            <tr class="text-slate-500 text-xs uppercase tracking-wider">
+                                <th class="py-3 px-3 text-center w-14">完成</th>
+                                <th class="py-3 px-3">設備編號與名稱</th>
+                                <th class="py-3 px-3">樓層 / 位置</th>
+                                <th class="py-3 px-3">緊急程度</th>
+                                <th class="py-3 px-3">異常描述與修繕紀錄</th>
+                            </tr>
+                        </thead>
+                        <tbody id="repairTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- 由 JavaScript 動態渲染報修列表 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 右側：修繕進度統計環圈圓餅圖卡片 (5 欄) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">維修進度：已完成與未完成</h2>
+                        <p class="text-xs text-slate-400">全大樓報修案件整體結案與待處理比例</p>
+                    </div>
+                    <span class="text-xs font-medium bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg">圓餅圖即時連動</span>
+                </div>
+
+                <div class="relative flex-1 min-h-[280px] w-full flex items-center justify-center">
+                    <canvas id="repairProgressChart"></canvas>
+                </div>
+
+                <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span>資料來源：Repairs 分頁即時統計</span>
+                    <span id="chartSummaryHint" class="font-medium text-slate-700">已完成 vs 待處理</span>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 2.5 新增區塊：設備損壞程度與修繕次數排行（前 10 名）橫向長條圖 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">設備修繕次數排行（前 10 名）— 設備損壞程度與汰換警訊</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">彙整所有歷史與進行中工單次數，高頻率故障設備將自動亮起橘紅色汰換警訊</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs">
+                    <span class="inline-flex items-center gap-1.5 text-slate-600">
+                        <span class="w-3 h-3 rounded-xs inline-block" style="background-color: #0f766e;"></span>正常維護範圍（1–2 次）
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-orange-700">
+                        <span class="w-3 h-3 rounded-xs inline-block" style="background-color: #c2410c;"></span>汰換警訊（≥ 3 次）
+                    </span>
+                </div>
+            </div>
+
+            <div class="relative w-full h-[320px]">
+                <canvas id="equipmentDamageChart"></canvas>
+            </div>
+
+            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <p id="replacementWarningText" class="text-slate-600 font-medium">
+                    橘色代表累計修繕 3 次以上，可能需要評估汰換。目前：計算中...
+                </p>
+                <span class="text-slate-400">依累計報修工單次數由高至低排序</span>
+            </div>
+        </section>
+
+        <!-- 3. 下方「設備查詢」區塊（對應草圖右下區塊：查找設備資料及查看修繕紀錄） -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">🔍 設備查詢（查找設備資料及查看修繕紀錄）</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">點擊右側「查看修繕紀錄」可檢視該設備在《校園大樓設備修繕紀錄》中的完整歷史原因與處理方式</p>
+                </div>
+
+                <!-- 樓層下拉選單與關鍵字搜尋框 -->
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <select id="floorFilterSelect" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        <option value="ALL">全部樓層 (1F ~ 6F)</option>
+                        <option value="1F">1F 樓層</option>
+                        <option value="2F">2F 樓層</option>
+                        <option value="3F">3F 樓層</option>
+                        <option value="4F">4F 樓層</option>
+                        <option value="5F">5F 樓層</option>
+                        <option value="6F">6F 樓層</option>
+                    </select>
+
+                    <select id="statusFilterSelect" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        <option value="ALL">全部狀態</option>
+                        <option value="正常運作">正常運作</option>
+                        <option value="待修繕">待修繕</option>
+                        <option value="已修繕">已修繕</option>
+                    </select>
+
+                    <div class="relative">
+                        <input type="text" id="equipmentSearchInput" placeholder="搜尋設備編號、名稱或位置..."
+                            class="w-full sm:w-64 pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 設備清冊表格 -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3 px-4 font-semibold">設備編號 (id)</th>
+                            <th class="py-3 px-4 font-semibold">設備名稱 (name)</th>
+                            <th class="py-3 px-4 font-semibold">樓層</th>
+                            <th class="py-3 px-4 font-semibold">位置 (location)</th>
+                            <th class="py-3 px-4 font-semibold">購入日期</th>
+                            <th class="py-3 px-4 font-semibold">上次保養日期</th>
+                            <th class="py-3 px-4 font-semibold">目前狀態</th>
+                            <th class="py-3 px-4 font-semibold text-right">修繕紀錄查詢</th>
+                        </tr>
+                    </thead>
+                    <tbody id="equipmentTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                        <!-- 由 JavaScript 動態渲染 30 筆設備清冊 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- 彈窗 1：API 網址設定視窗 (貼上兩份 Google 試算表網址 + Google 表單網址)       -->
+    <!-- ========================================================================= -->
+    <div id="apiConfigModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">⚙️ 雙 Google 試算表 API 與報修表單設定</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">支援 Google 試算表「發佈到網路 (.csv)」網址或 Apps Script JSON 網址</p>
+                </div>
+                <button onclick="closeModal('apiConfigModal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
+            </div>
+
+            <form id="apiConfigForm" class="p-5 space-y-4 text-xs sm:text-sm">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">
+                        1. 《校園大樓設備清冊》API 網址 (CSV 或 JSON)
+                    </label>
+                    <input type="url" id="inputInventoryUrl" placeholder="留空則使用內建 30 筆模擬清冊 API (https://docs.google.com/spreadsheets/d/.../pub?output=csv)"
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">
+                        2. 《校園大樓設備修繕紀錄》API 網址 (CSV 或 JSON)
+                    </label>
+                    <input type="url" id="inputRepairsUrl" placeholder="留空則使用內建 15 筆模擬修繕紀錄 API (https://docs.google.com/spreadsheets/d/.../pub?output=csv)"
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">
+                        3. （選填）「我要報修」外部 Google 表單網址
+                    </label>
+                    <input type="url" id="inputGoogleFormUrl" placeholder="若填寫此網址，點擊「我要報修」將直接開啟 Google 表單；留空則開啟內建報修表單彈窗"
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
+                </div>
+
+                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-800 leading-relaxed">
+                    <strong>💡 如何取得 Google 試算表 CSV 網址？</strong><br>
+                    打開試算表 → 點選左上角「檔案」→「分享」→「發佈到網路」→ 格式選擇「逗號分隔值 (.csv)」→ 按下發佈並複製網址貼上即可。系統會透過 <code class="bg-white px-1 rounded">Promise.all([fetch(), fetch()])</code> 同時載入兩張表。
+                </div>
+
+                <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+                    <button type="button" onclick="resetApiConfig()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium cursor-pointer text-xs">
+                        一鍵重置為預設模擬資料
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal('apiConfigModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer text-xs">
+                            取消
+                        </button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer text-xs">
+                            儲存並立即重新連線
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 彈窗 2：「我要報修」表單視窗（完全對應草圖左側「填寫資料」欄位）             -->
+    <!-- ========================================================================= -->
+    <div id="newReportModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">📝 我要報修 — 填寫設備故障資料</h3>
+                    <p class="text-xs text-blue-100 mt-0.5">選擇設備將自動帶入設備編號與位置，送出後即時更新報修表與圖表</p>
+                </div>
+                <button onclick="closeModal('newReportModal')" class="text-blue-100 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
+            </div>
+
+            <form id="reportSubmissionForm" class="p-5 space-y-3.5 text-xs sm:text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">姓名 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="repName" required placeholder="例如：王同學 / 陳助教"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">Email <span class="text-rose-500">*</span></label>
+                        <input type="email" id="repEmail" required placeholder="例如：b11213001@mail.ntust.edu.tw"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">報修設備（從設備清冊選擇） <span class="text-rose-500">*</span></label>
+                    <select id="repEquipSelect" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">-- 請選擇故障設備 --</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">（選填）設備編號</label>
+                        <input type="text" id="repEquipId" placeholder="自動帶入，如 ENG-01F-AHU01"
+                            class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl font-mono text-xs text-slate-700">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">報修位置 <span class="text-rose-500">*</span></label>
+                        <input type="text" id="repLocation" required placeholder="自動帶入或手動補充位置"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">緊急程度</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="repUrgency" value="不緊急" checked class="peer sr-only">
+                            <div class="text-center py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition">
+                                🟡 不緊急（一般排程）
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="repUrgency" value="緊急" class="peer sr-only">
+                            <div class="text-center py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                                🚨 緊急（影響上課/安全）
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">故障狀況描述 <span class="text-rose-500">*</span></label>
+                    <textarea id="repDesc" rows="3" required placeholder="請簡述設備異常狀況，例如：冷氣無冷風、投影機閃爍無法顯示..."
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('newReportModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer">
+                        取消
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer">
+                        送出報修單
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 彈窗 3：勾選完成修繕時「填寫修繕紀錄表」視窗                              -->
+    <!-- ========================================================================= -->
+    <div id="completeLogModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-emerald-600 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">✅ 填寫修繕紀錄表 — 完工結案登錄</h3>
+                    <p id="completeModalSubtitle" class="text-xs text-emerald-100 mt-0.5"></p>
+                </div>
+                <button onclick="cancelCompleteLog()" class="text-emerald-100 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
+            </div>
+
+            <form id="completeLogForm" class="p-5 space-y-4 text-xs sm:text-sm">
+                <input type="hidden" id="completingTicketId">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">1. 報修原因診斷 <span class="text-rose-500">*</span></label>
+                    <textarea id="logCauseInput" rows="2" required placeholder="請填寫檢測後的故障原因，例如：濾網積塵過厚導致風量下降..."
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">2. 處理（修繕）方式 <span class="text-rose-500">*</span></label>
+                    <textarea id="logActionInput" rows="2" required placeholder="請填寫實際維修處置，例如：已清洗濾網並重新測試運轉正常..."
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="cancelCompleteLog()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer">
+                        取消（維持待修）
+                    </button>
+                    <button type="submit" id="completeLogSubmitBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+                        儲存紀錄並標記完工
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 彈窗 4：單一設備「歷史修繕履歷」查詢視窗                                  -->
+    <!-- ========================================================================= -->
+    <div id="historyModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="historyModalTitle" class="text-base font-bold">設備歷史修繕履歷</h3>
+                    <p id="historyModalMeta" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('historyModal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
+            </div>
+            <div id="historyModalBody" class="p-5 overflow-y-auto space-y-3 bg-slate-50 flex-1">
+                <!-- 由 JS 動態填入該設備所有歷史工單 -->
+            </div>
+            <div class="px-5 py-3 bg-white border-t border-slate-200 flex justify-end">
+                <button onclick="closeModal('historyModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium cursor-pointer">
+                    關閉履歷
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 彈窗 5：API 來源與解析 JSON 檢視視窗（供作業 2 驗證 HTTP GET 資料來源）      -->
+    <!-- ========================================================================= -->
+    <!-- 彈窗 1：API 來源與解析 JSON 檢視視窗（供作業 2 驗證 HTTP GET 資料來源）      -->
+    <!-- ========================================================================= -->
+    <div id="apiInspectorModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold">🔌 單一試算表雙分頁 Apps Script API 端點與 JSON 預覽</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">系統透過 HTTP GET 同時讀取 Equipments 與 Repairs 兩個分頁的即時 JSON 資料</p>
+                </div>
+                <button onclick="closeModal('apiInspectorModal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-xs flex-1 bg-slate-50">
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <div class="font-bold text-slate-800">1. 雙分頁統一讀取與寫入端點 (Google Apps Script GET / POST)</div>
+                    <div class="p-2 bg-slate-100 rounded-lg font-mono text-[11px] text-blue-700 break-all select-all" id="displayUnifiedApiUrl"></div>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800">即時解析後之結構化 JSON 預覽（前 2 筆範例）</span>
+                        <span id="jsonPreviewCount" class="text-slate-500 font-mono"></span>
+                    </div>
+                    <pre id="rawJsonPreviewBox" class="bg-slate-900 text-emerald-300 p-3.5 rounded-xl font-mono text-[11px] overflow-x-auto max-h-60 leading-relaxed"></pre>
+                </div>
+            </div>
+
+            <div class="px-5 py-3 bg-white border-t border-slate-200 flex justify-end">
+                <button onclick="closeModal('apiInspectorModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-medium cursor-pointer">
+                    關閉視窗
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+            <p>AEC 產業中的 APP 開發 — 作業 2：API 資料視覺化與校園設備報修儀表板</p>
+            <p>架構：單一 Google Sheets 雙分頁（Equipments + Repairs）Apps Script JSON API</p>
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. 已綁定之單一 Google 試算表雙分頁 Apps Script API 端點（同時支援 GET 與 POST）
+         * ============================================================================
+         */
+        const UNIFIED_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzIIOULSzbvzVHtmvKEu2dU7BL-nCfOZelSuojaV0w6GbdJ68Hry5Ba2u90It9mCrQx5Q/exec";
+        const LOCAL_CACHE_KEY = "campus_fm_unified_repairs_v1";
+
+        // 全域應用程式狀態
+        let inventoryList = [];
+        let repairList = [];
+        let currentRepairTab = "ALL"; // ALL | PENDING | COMPLETED | URGENT
+        let progressChart = null;
+        let damageRankingChart = null;
+        let pendingCheckboxElement = null;
+
+        /**
+         * ============================================================================
+         * 1.5 單一穩定通道寫入 Google Apps Script（避免重複送出兩筆）
+         * ============================================================================
+         */
+        async function postToGoogleSheet(payload) {
+            saveLocalPendingChanges(payload);
+
+            // 使用單一 fetch no-cors 送出純文字 JSON，確保每次操作只寫入一筆紀錄
+            try {
+                await fetch(UNIFIED_SHEET_API_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: {
+                        "Content-Type": "text/plain;charset=utf-8"
+                    },
+                    body: JSON.stringify(payload)
+                });
+                return true;
+            } catch (error) {
+                console.warn("Fetch POST 寫入異常:", error);
+                return false;
+            }
+        }
+
+        function saveLocalPendingChanges(payload) {
+            try {
+                const cache = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{"added":[],"updated":{}}');
+                if (payload.action === "addRepair") {
+                    cache.added = cache.added.filter(item => item.ticketId !== payload.ticketId);
+                    cache.added.unshift({
+                        ticketId: payload.ticketId,
+                        reportDate: payload.timestamp,
+                        reporterName: payload.reporterName,
+                        equipmentName: payload.equipmentName,
+                        equipmentId: payload.equipmentId,
+                        floor: payload.floor,
+                        location: payload.location,
+                        email: payload.reporterEmail,
+                        urgency: payload.urgency,
+                        description: payload.issue,
+                        completed: false,
+                        repairNote: "",
+                        repairCause: "",
+                        repairAction: ""
+                    });
+                } else if (payload.action === "updateRepair") {
+                    cache.updated[payload.ticketId] = {
+                        completed: Boolean(payload.completed),
+                        repairNote: payload.repairNote,
+                        repairCause: payload.repairCause,
+                        repairAction: payload.repairAction
+                    };
+                    const localAdded = cache.added.find(item => item.ticketId === payload.ticketId);
+                    if (localAdded) {
+                        localAdded.completed = Boolean(payload.completed);
+                        if (payload.repairNote !== undefined) localAdded.repairNote = payload.repairNote;
+                        if (payload.repairCause !== undefined) localAdded.repairCause = payload.repairCause;
+                        if (payload.repairAction !== undefined) localAdded.repairAction = payload.repairAction;
+                    }
+                }
+                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache));
+            } catch (e) {
+                console.warn("本地暫存寫入略過:", e);
+            }
+        }
+
+        function mergeWithLocalCache(remoteRepairs) {
+            try {
+                const cache = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{"added":[],"updated":{}}');
+                const remoteIds = new Set(remoteRepairs.map(r => r.ticketId));
+
+                // 若雲端已經包含該筆新增工單，就從本地待同步清單移除
+                cache.added = (cache.added || []).filter(item => !remoteIds.has(item.ticketId));
+                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache));
+
+                const merged = remoteRepairs.map(r => {
+                    const upd = cache.updated && cache.updated[r.ticketId];
+                    if (upd) {
+                        return {
+                            ...r,
+                            completed: upd.completed,
+                            repairNote: upd.repairNote !== undefined ? upd.repairNote : r.repairNote,
+                            repairCause: upd.repairCause !== undefined ? upd.repairCause : r.repairCause,
+                            repairAction: upd.repairAction !== undefined ? upd.repairAction : r.repairAction
+                        };
+                    }
+                    return r;
+                });
+
+                return [...cache.added, ...merged];
+            } catch (e) {
+                return remoteRepairs;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 2. 透過單一 HTTP GET 請求同時讀取「Equipments」與「Repairs」兩個分頁
+         * ============================================================================
+         */
+        async function loadDualSheetData() {
+            const spinner = document.getElementById("refreshSpinner");
+            const modeBadge = document.getElementById("connectionModeBadge");
+            const latencyText = document.getElementById("apiLatencyText");
+
+            spinner.classList.add("animate-spin");
+            const startTime = performance.now();
+
+            try {
+                // 發送 HTTP GET 請求至 Apps Script 雙分頁端點
+                const response = await fetch(`${UNIFIED_SHEET_API_URL}?_t=${Date.now()}`, {
+                    method: "GET"
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP 狀態異常 (${response.status})`);
+                }
+
+                const jsonData = await response.json();
+                const rawInventory = Array.isArray(jsonData.equipments) ? jsonData.equipments : [];
+                const rawRepairs = Array.isArray(jsonData.repairs) ? jsonData.repairs : [];
+
+                const elapsed = Math.round(performance.now() - startTime);
+
+                // 解析第一個分頁：Equipments（設備清冊）
+                inventoryList = rawInventory
+                    .filter(item => item.id && item.name && !String(item.id).trim().startsWith("R-"))
+                    .map(item => ({
+                        id: String(item.id || "").trim(),
+                        name: String(item.name || "").trim(),
+                        floor: String(item.floor || "").trim(),
+                        location: String(item.location || "").trim(),
+                        purchaseDate: formatSheetDate(item.purchaseDate),
+                        lastMaintenance: formatSheetDate(item.lastMaintenance),
+                        baseStatus: String(item.status || "正常運作").trim(),
+                        status: String(item.status || "正常運作").trim(),
+                        urgency: String(item.urgency || "無").trim(),
+                        reporter: String(item.reporter || "").trim(),
+                        issue: String(item.issue || "").trim(),
+                        repairLog: String(item.repairLog || "").trim()
+                    }));
+
+                // 解析第二個分頁：Repairs（修繕紀錄）
+                const parsedRepairs = rawRepairs
+                    .filter(item => (item.ticketId || item.equipmentId || item.id) && (item.issue || item.description || item.reporterName))
+                    .map((item, idx) => {
+                        const completedRaw = String(item.completed || "").trim().toUpperCase();
+                        const isDone = completedRaw === "TRUE" || completedRaw === "1" || completedRaw === "是" || item.completed === true;
+                        const eqId = String(item.equipmentId || item.id || "").trim();
+                        const matchedEq = inventoryList.find(e => e.id === eqId);
+
+                        return {
+                            ticketId: String(item.ticketId || `R-2026-${String(idx + 1).padStart(3, "0")}`).trim(),
+                            reportDate: formatSheetDate(item.timestamp || item.reportDate),
+                            reporterName: String(item.reporterName || item.reporter || "系統紀錄").trim(),
+                            equipmentName: String(item.equipmentName || item.name || (matchedEq ? matchedEq.name : "校園設備")).trim(),
+                            equipmentId: eqId,
+                            floor: String(item.floor || (matchedEq ? matchedEq.floor : "1F")).trim(),
+                            location: String(item.location || (matchedEq ? matchedEq.location : "-")).trim(),
+                            email: String(item.reporterEmail || item.email || "").trim(),
+                            urgency: String(item.urgency || "不緊急").trim(),
+                            description: String(item.issue || item.description || "無異常描述").trim(),
+                            completed: isDone,
+                            repairNote: String(item.repairNote || "").trim(),
+                            repairCause: String(item["報修原因"] || item.repairCause || "").trim(),
+                            repairAction: String(item["處理(修繕)方式"] || item.repairAction || "").trim()
+                        };
+                    });
+
+                // 合併剛送出尚未寫完的本地暫存
+                repairList = mergeWithLocalCache(parsedRepairs);
+
+                // 雙表狀態交叉連動
+                syncInventoryWithRepairs();
+
+                modeBadge.textContent = "已連線雙分頁 JSON API • HTTP 200 OK";
+                modeBadge.className = "text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+                latencyText.textContent = `GET 200 OK (${elapsed}ms) • 清冊 ${inventoryList.length} 筆 / 工單 ${repairList.length} 筆`;
+                latencyText.className = "font-mono text-emerald-400";
+
+                populateReportEquipmentDropdown();
+                refreshDashboardUI();
+                showToast(`已成功讀取雙分頁資料：設備清冊 ${inventoryList.length} 筆、修繕紀錄 ${repairList.length} 筆`);
+
+            } catch (error) {
+                console.error("雙分頁 Apps Script API 載入失敗:", error);
+                modeBadge.textContent = "API 連線異常";
+                modeBadge.className = "text-xs font-medium px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30";
+                latencyText.textContent = `HTTP GET 失敗：${error.message}`;
+                latencyText.className = "font-mono text-rose-400";
+                showToast("讀取 Google 試算表失敗，請確認 Apps Script 已發佈為「所有人」且建立新版本");
+            } finally {
+                setTimeout(() => spinner.classList.remove("animate-spin"), 350);
+            }
+        }
+
+        // 格式化 Google Apps Script 輸出的日期字串（若為 ISO 時間格式則轉為 YYYY-MM-DD）
+        function formatSheetDate(val) {
+            if (!val) return "-";
+            const str = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}T/.test(str)) {
+                const d = new Date(str);
+                if (!isNaN(d.getTime())) {
+                    const yyyy = d.getFullYear();
+                    const mm = String(d.getMonth() + 1).padStart(2, "0");
+                    const dd = String(d.getDate()).padStart(2, "0");
+                    const hh = String(d.getHours()).padStart(2, "0");
+                    const min = String(d.getMinutes()).padStart(2, "0");
+                    return (hh === "00" && min === "00") ? `${yyyy}-${mm}-${dd}` : `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+                }
+            }
+            return str;
+        }
+
+        function syncInventoryWithRepairs() {
+            inventoryList.forEach(eq => {
+                const related = repairList.filter(r => r.equipmentId === eq.id);
+                const hasUnfinished = related.some(r => !r.completed);
+                const hasCompleted = related.some(r => r.completed);
+
+                if (hasUnfinished) {
+                    eq.status = "待修繕";
+                } else if (hasCompleted) {
+                    eq.status = "已修繕";
+                } else {
+                    eq.status = eq.baseStatus || "正常運作";
+                }
+            });
+        }
+
+        function refreshDashboardUI() {
+            syncInventoryWithRepairs();
+            renderKpiCards();
+            renderRepairTable();
+            renderProgressChart();
+            renderDamageRankingChart();
+            renderEquipmentTable();
+        }
+
+        /**
+         * ============================================================================
+         * 4. 渲染頂部 4 張 KPI 數據卡片
+         * ============================================================================
+         */
+        function renderKpiCards() {
+            const totalRepairs = repairList.length;
+            const completedRepairs = repairList.filter(r => r.completed).length;
+            const pendingRepairs = totalRepairs - completedRepairs;
+            const urgentPending = repairList.filter(r => !r.completed && r.urgency === "緊急").length;
+            const completionRate = totalRepairs > 0 ? Math.round((completedRepairs / totalRepairs) * 100) : 0;
+
+            document.getElementById("kpiTotalRepairs").textContent = totalRepairs;
+            document.getElementById("kpiInventoryRef").textContent = `清冊共 ${inventoryList.length} 台`;
+            document.getElementById("kpiCompletedRepairs").textContent = completedRepairs;
+            document.getElementById("kpiPendingRepairs").textContent = pendingRepairs;
+            document.getElementById("kpiUrgentCount").textContent = `其中 ${urgentPending} 件緊急`;
+            document.getElementById("kpiCompletionRate").textContent = `${completionRate}%`;
+            document.getElementById("kpiRateBar").style.width = `${completionRate}%`;
+        }
+
+        /**
+         * ============================================================================
+         * 5. 中間左側「報修表」渲染與「勾選完成填寫修繕紀錄」邏輯
+         * ============================================================================
+         */
+        function setRepairFilter(tabName) {
+            currentRepairTab = tabName;
+            document.querySelectorAll(".filter-tab").forEach(btn => {
+                btn.className = btn.id === "tab-URGENT"
+                    ? "filter-tab px-2.5 py-1 text-xs font-medium rounded-lg text-rose-600 hover:text-rose-700 transition cursor-pointer"
+                    : "filter-tab px-2.5 py-1 text-xs font-medium rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer";
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = "filter-tab px-2.5 py-1 text-xs font-bold rounded-lg bg-white text-slate-800 shadow-sm transition cursor-pointer";
+            }
+            renderRepairTable();
+        }
+
+        function renderRepairTable() {
+            const tbody = document.getElementById("repairTableBody");
+            tbody.innerHTML = "";
+
+            // 定義優先權權重函式：
+            // 1: 未完成 + 緊急
+            // 2: 未完成 + 不緊急
+            // 3: 完成 + 緊急
+            // 4: 完成 + 不緊急
+            const getSortPriority = (item) => {
+                const isUrgent = item.urgency === "緊急";
+                if (!item.completed && isUrgent) return 1;
+                if (!item.completed && !isUrgent) return 2;
+                if (item.completed && isUrgent) return 3;
+                return 4;
+            };
+
+            const filtered = repairList
+                .filter(r => {
+                    if (currentRepairTab === "PENDING") return !r.completed;
+                    if (currentRepairTab === "COMPLETED") return r.completed;
+                    if (currentRepairTab === "URGENT") return r.urgency === "緊急";
+                    return true;
+                })
+                .sort((a, b) => getSortPriority(a) - getSortPriority(b));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-slate-400 text-xs">
+                            目前此分類下沒有報修工單
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            filtered.forEach(ticket => {
+                const isUrgent = ticket.urgency === "緊急";
+                const urgencyBadge = isUrgent
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">🚨 緊急</span>`
+                    : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">不緊急</span>`;
+
+                const logDisplay = (ticket.repairAction || ticket.repairNote)
+                    ? `<div class="mt-1.5 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200/80 rounded-lg px-2.5 py-1.5">
+                         <span class="font-bold">✓ 處理方式：</span>${escapeHTML(ticket.repairAction || ticket.repairNote)}
+                       </div>`
+                    : "";
+
+                const tr = document.createElement("tr");
+                tr.className = ticket.completed ? "bg-slate-50/70 transition" : "hover:bg-blue-50/30 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-center align-top">
+                        <input type="checkbox" ${ticket.completed ? "checked" : ""}
+                            onchange="handleRepairCheckboxChange('${escapeHTML(ticket.ticketId)}', this)"
+                            class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer mt-1">
+                    </td>
+                    <td class="py-3 px-3 align-top">
+                        <div class="font-mono text-xs font-bold text-blue-700">${escapeHTML(ticket.equipmentId)}</div>
+                        <div class="font-bold text-slate-800 text-xs sm:text-sm">${escapeHTML(ticket.equipmentName)}</div>
+                        <div class="font-mono text-[11px] text-slate-400 mt-0.5">${escapeHTML(ticket.ticketId)}</div>
+                    </td>
+                    <td class="py-3 px-3 align-top whitespace-nowrap">
+                        <span class="bg-slate-100 text-slate-700 font-bold text-xs px-2 py-0.5 rounded mr-1">${escapeHTML(ticket.floor)}</span>
+                        <span class="text-xs text-slate-600">${escapeHTML(ticket.location)}</span>
+                    </td>
+                    <td class="py-3 px-3 align-top whitespace-nowrap">${urgencyBadge}</td>
+                    <td class="py-3 px-3 align-top">
+                        <div class="text-xs sm:text-sm ${ticket.completed ? "line-through text-slate-400" : "text-slate-700 font-medium"}">
+                            ${escapeHTML(ticket.description)}
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">
+                            報修人：${escapeHTML(ticket.reporterName)} (${escapeHTML(ticket.reportDate)})
+                        </div>
+                        ${logDisplay}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function handleRepairCheckboxChange(ticketId, checkboxEl) {
+            const ticket = repairList.find(t => t.ticketId === ticketId);
+            if (!ticket) return;
+
+            if (checkboxEl.checked) {
+                pendingCheckboxElement = checkboxEl;
+                document.getElementById("completingTicketId").value = ticketId;
+                document.getElementById("completeModalSubtitle").textContent = `${ticket.ticketId} ｜ ${ticket.equipmentName} (${ticket.equipmentId})`;
+                document.getElementById("logCauseInput").value = ticket.repairCause || "";
+                document.getElementById("logActionInput").value = ticket.repairAction || ticket.repairNote || "";
+                document.getElementById("completeLogModal").classList.remove("hidden");
+            } else {
+                ticket.completed = false;
+                postToGoogleSheet({
+                    action: "updateRepair",
+                    ticketId: ticket.ticketId,
+                    completed: false
+                });
+                refreshDashboardUI();
+                showToast(`工單 ${ticketId} 已重新標記為待修繕`);
+            }
+        }
+
+        function cancelCompleteLog() {
+            if (pendingCheckboxElement) {
+                pendingCheckboxElement.checked = false;
+                pendingCheckboxElement = null;
+            }
+            closeModal("completeLogModal");
+        }
+
+        document.getElementById("completeLogForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById("completeLogSubmitBtn");
+            const ticketId = document.getElementById("completingTicketId").value;
+            const cause = document.getElementById("logCauseInput").value.trim();
+            const actionText = document.getElementById("logActionInput").value.trim();
+
+            const ticket = repairList.find(t => t.ticketId === ticketId);
+            if (ticket) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = "寫入試算表中...";
+
+                ticket.completed = true;
+                ticket.repairCause = cause;
+                ticket.repairAction = actionText;
+                ticket.repairNote = actionText;
+
+                await postToGoogleSheet({
+                    action: "updateRepair",
+                    ticketId: ticket.ticketId,
+                    completed: true,
+                    repairNote: actionText,
+                    repairCause: cause,
+                    repairAction: actionText
+                });
+
+                submitBtn.disabled = false;
+                submitBtn.textContent = "儲存紀錄並標記完工";
+            }
+
+            pendingCheckboxElement = null;
+            closeModal("completeLogModal");
+            refreshDashboardUI();
+            showToast(`工單 ${ticketId} 已完成修繕並寫入 Google 試算表！`);
+        });
+
+        /**
+         * ============================================================================
+         * 6. 中間右側「維修進度：已完成與未完成」Chart.js 環圈圓餅圖渲染
+         * ============================================================================
+         */
+        function renderProgressChart() {
+            const completedCount = repairList.filter(r => r.completed).length;
+            const pendingCount = repairList.filter(r => !r.completed).length;
+
+            if (progressChart) {
+                progressChart.destroy();
+            }
+
+            const ctx = document.getElementById("repairProgressChart").getContext("2d");
+            progressChart = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                    labels: ["已完成", "待處理"],
+                    datasets: [
+                        {
+                            data: [completedCount, pendingCount],
+                            backgroundColor: ["#277246", "#c2410c"],
+                            borderColor: "#ffffff",
+                            borderWidth: 2,
+                            hoverOffset: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: "48%",
+                    plugins: {
+                        legend: {
+                            position: "bottom",
+                            labels: {
+                                boxWidth: 28,
+                                boxHeight: 10,
+                                padding: 18,
+                                font: { family: "'Noto Sans TC', sans-serif", size: 12, weight: "500" }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = completedCount + pendingCount;
+                                    const val = context.raw || 0;
+                                    const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+                                    return ` ${context.label}：${val} 件 (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            document.getElementById("chartSummaryHint").textContent = `已完成 ${completedCount} 件 / 待處理 ${pendingCount} 件`;
+        }
+
+        /**
+         * ============================================================================
+         * 6.5 新增：「設備修繕次數排行（前 10 名）」橫向長條圖（≥3 次標示橘紅色汰換警訊）
+         * ============================================================================
+         */
+        function renderDamageRankingChart() {
+            // 依據設備編號與名稱統計累計修繕次數
+            const countMap = new Map();
+
+            repairList.forEach(r => {
+                const key = r.equipmentId || r.equipmentName;
+                if (!key) return;
+                if (!countMap.has(key)) {
+                    countMap.set(key, {
+                        id: r.equipmentId,
+                        name: r.equipmentName || r.equipmentId,
+                        count: 0
+                    });
+                }
+                countMap.get(key).count += 1;
+            });
+
+            // 依修繕次數由多到少排序，取前 10 名
+            const top10 = Array.from(countMap.values())
+                .sort((a, b) => b.count - a.count)
+                .slice(0, 10);
+
+            const labels = top10.map(item => item.name);
+            const counts = top10.map(item => item.count);
+            // 累計 3 次（含）以上使用橘紅色 (#c2410c) 警訊，否則使用深藍綠色 (#0f766e)
+            const barColors = top10.map(item => item.count >= 3 ? "#c2410c" : "#0f766e");
+
+            if (damageRankingChart) {
+                damageRankingChart.destroy();
+            }
+
+            const ctx = document.getElementById("equipmentDamageChart").getContext("2d");
+            damageRankingChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: "修繕次數",
+                            data: counts,
+                            backgroundColor: barColors,
+                            borderRadius: 2,
+                            barThickness: 18
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: "y",
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1,
+                                precision: 0,
+                                font: { size: 11 }
+                            },
+                            title: {
+                                display: true,
+                                text: "修繕次數",
+                                font: { family: "'Noto Sans TC', sans-serif", size: 12, weight: "bold" },
+                                color: "#475569"
+                            },
+                            grid: { color: "#e2e8f0" }
+                        },
+                        y: {
+                            ticks: {
+                                font: { family: "'Noto Sans TC', sans-serif", size: 12, weight: "500" },
+                                color: "#334155"
+                            },
+                            grid: { color: "#f1f5f9" }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const item = top10[context.dataIndex];
+                                    const warn = item.count >= 3 ? " ⚠️ 已達汰換評估警訊" : "";
+                                    return ` 累計修繕：${item.count} 次 (${item.id})${warn}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 更新圖表下方汰換警訊文字提示
+            const warningItems = Array.from(countMap.values())
+                .filter(item => item.count >= 3)
+                .sort((a, b) => b.count - a.count);
+
+            const warningEl = document.getElementById("replacementWarningText");
+            if (warningItems.length > 0) {
+                const summaryStr = warningItems.map(w => `${w.name}（${w.count} 次）`).join("、");
+                warningEl.innerHTML = `<span class="text-orange-700 font-bold">⚠️ 橘色代表累計修繕 3 次以上，可能需要評估汰換。目前：${escapeHTML(summaryStr)}</span>`;
+            } else {
+                warningEl.textContent = "橘色代表累計修繕 3 次以上，可能需要評估汰換。目前：尚無設備達 3 次以上警訊";
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 7. 下方「設備查詢」表格與單一設備歷史修繕紀錄檢視
+         * ============================================================================
+         */
+        function renderEquipmentTable() {
+            const floorVal = document.getElementById("floorFilterSelect").value;
+            const statusVal = document.getElementById("statusFilterSelect").value;
+            const keyword = document.getElementById("equipmentSearchInput").value.trim().toLowerCase();
+            const tbody = document.getElementById("equipmentTableBody");
+            tbody.innerHTML = "";
+
+            const filtered = inventoryList.filter(eq => {
+                const matchFloor = floorVal === "ALL" || eq.floor === floorVal;
+                const matchStatus = statusVal === "ALL" || eq.status === statusVal;
+                const matchKeyword = !keyword ||
+                    eq.id.toLowerCase().includes(keyword) ||
+                    eq.name.toLowerCase().includes(keyword) ||
+                    eq.location.toLowerCase().includes(keyword);
+                return matchFloor && matchStatus && matchKeyword;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-slate-400 text-xs">
+                            查無符合條件的設備資料
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            filtered.forEach(eq => {
+                const relatedTickets = repairList.filter(r => r.equipmentId === eq.id);
+
+                let statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">正常運作</span>`;
+                if (eq.status === "待修繕") {
+                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">待修繕</span>`;
+                } else if (eq.status === "已修繕") {
+                    statusBadge = `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">已修繕</span>`;
+                }
+
+                const tr = document.createElement("tr");
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-mono text-xs font-bold text-blue-700 whitespace-nowrap">${escapeHTML(eq.id)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHTML(eq.name)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="bg-slate-100 text-slate-700 font-bold text-xs px-2 py-0.5 rounded">${escapeHTML(eq.floor)}</span>
+                    </td>
+                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${escapeHTML(eq.location)}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHTML(eq.purchaseDate)}</td>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHTML(eq.lastMaintenance)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="openEquipmentHistory('${escapeHTML(eq.id)}')" class="text-xs bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 font-semibold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            查看修繕履歷 (${relatedTickets.length})
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openEquipmentHistory(equipId) {
+            const eq = inventoryList.find(item => item.id === equipId);
+            if (!eq) return;
+
+            const relatedTickets = repairList.filter(r => r.equipmentId === equipId);
+            document.getElementById("historyModalTitle").textContent = `${eq.name} (${eq.id}) — 歷史修繕履歷`;
+            document.getElementById("historyModalMeta").textContent = `位置：${eq.floor} ${eq.location} ｜ 購入日期：${eq.purchaseDate} ｜ 上次保養：${eq.lastMaintenance}`;
+
+            const body = document.getElementById("historyModalBody");
+            const baseLogHtml = eq.repairLog
+                ? `<div class="bg-blue-50/70 p-3.5 rounded-xl border border-blue-200 text-xs text-blue-900">
+                     <strong>📋 清冊維護備註 (repairLog)：</strong>${escapeHTML(eq.repairLog)}
+                   </div>`
+                : "";
+
+            if (relatedTickets.length === 0) {
+                body.innerHTML = `${baseLogHtml}
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 text-center text-slate-500 text-xs">
+                        此設備目前在《校園大樓設備修繕紀錄》中尚無歷史報修工單，運作狀況良好。
+                    </div>`;
+            } else {
+                body.innerHTML = baseLogHtml + relatedTickets.map(t => `
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-2 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-blue-700">${escapeHTML(t.ticketId)}</span>
+                                <span class="text-slate-400">${escapeHTML(t.reportDate)}</span>
+                                <span class="text-slate-500">報修人：${escapeHTML(t.reporterName)}</span>
+                            </div>
+                            ${t.completed
+                                ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">✓ 已完成修繕</span>`
+                                : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold">● 待修繕 (${escapeHTML(t.urgency)})</span>`}
+                        </div>
+                        <p class="text-slate-700"><strong class="text-slate-900">異常描述：</strong>${escapeHTML(t.description)}</p>
+                        <p class="text-slate-600"><strong class="text-slate-900">報修原因診斷：</strong>${t.repairCause ? escapeHTML(t.repairCause) : "<span class='text-slate-400'>尚待工程人員檢測填寫</span>"}</p>
+                        <p class="text-emerald-800 bg-emerald-50/70 p-2 rounded-lg"><strong class="text-emerald-900">處理（修繕）方式：</strong>${(t.repairAction || t.repairNote) ? escapeHTML(t.repairAction || t.repairNote) : "<span class='text-slate-400'>尚未完成修繕處理</span>"}</p>
+                    </div>
+                `).join("");
+            }
+
+            document.getElementById("historyModal").classList.remove("hidden");
+        }
+
+        document.getElementById("floorFilterSelect").addEventListener("change", renderEquipmentTable);
+        document.getElementById("statusFilterSelect").addEventListener("change", renderEquipmentTable);
+        document.getElementById("equipmentSearchInput").addEventListener("input", renderEquipmentTable);
+
+        /**
+         * ============================================================================
+         * 8. 「我要報修」表單與「檢視 API 來源」彈窗互動邏輯
+         * ============================================================================
+         */
+        function openNewReportModal() {
+            document.getElementById("newReportModal").classList.remove("hidden");
+        }
+
+        function openApiInspectorModal() {
+            document.getElementById("displayUnifiedApiUrl").textContent = UNIFIED_SHEET_API_URL;
+            document.getElementById("jsonPreviewCount").textContent = `清冊 ${inventoryList.length} 筆 / 工單 ${repairList.length} 筆`;
+            const previewPayload = {
+                equipments_sample: inventoryList.slice(0, 2),
+                repairs_sample: repairList.slice(0, 2)
+            };
+            document.getElementById("rawJsonPreviewBox").textContent = JSON.stringify(previewPayload, null, 2);
+            document.getElementById("apiInspectorModal").classList.remove("hidden");
+        }
+
+        function populateReportEquipmentDropdown() {
+            const select = document.getElementById("repEquipSelect");
+            select.innerHTML = `<option value="">-- 請選擇故障設備 --</option>`;
+            inventoryList.forEach(eq => {
+                const option = document.createElement("option");
+                option.value = eq.id;
+                option.textContent = `[${eq.floor}] ${eq.name} (${eq.id} - ${eq.location})`;
+                select.appendChild(option);
+            });
+        }
+
+        // 當使用者在報修表單選擇設備時，自動帶入設備編號與位置
+        document.getElementById("repEquipSelect").addEventListener("change", function() {
+            const eq = inventoryList.find(item => item.id === this.value);
+            if (eq) {
+                document.getElementById("repEquipId").value = eq.id;
+                document.getElementById("repLocation").value = `${eq.floor} ${eq.location}`;
+            } else {
+                document.getElementById("repEquipId").value = "";
+                document.getElementById("repLocation").value = "";
+            }
+        });
+
+        document.getElementById("reportSubmissionForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const reporterName = document.getElementById("repName").value.trim();
+            const email = document.getElementById("repEmail").value.trim();
+            const selectedId = document.getElementById("repEquipSelect").value;
+            const customId = document.getElementById("repEquipId").value.trim() || selectedId;
+            const locationText = document.getElementById("repLocation").value.trim();
+            const urgency = document.querySelector('input[name="repUrgency"]:checked').value;
+            const description = document.getElementById("repDesc").value.trim();
+
+            const eq = inventoryList.find(item => item.id === selectedId);
+            const now = new Date();
+            const dateCompact = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+            const dateTimeFormatted = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const newTicketId = `R-${dateCompact}-${String(repairList.length + 1).padStart(2, '0')}`;
+
+            const newRepairRecord = {
+                ticketId: newTicketId,
+                reportDate: dateTimeFormatted,
+                reporterName: reporterName,
+                equipmentName: eq ? eq.name : "校園大樓設備",
+                equipmentId: customId,
+                floor: eq ? eq.floor : "1F",
+                location: eq ? eq.location : locationText,
+                email: email,
+                urgency: urgency,
+                description: description,
+                completed: false,
+                repairNote: "",
+                repairCause: "",
+                repairAction: ""
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = "寫入 Google 試算表中...";
+
+            // 呼叫 Google Apps Script HTTP POST 將新報修單新增至試算表最末列
+            await postToGoogleSheet({
+                action: "addRepair",
+                ticketId: newRepairRecord.ticketId,
+                timestamp: newRepairRecord.reportDate,
+                reporterName: newRepairRecord.reporterName,
+                equipmentName: newRepairRecord.equipmentName,
+                equipmentId: newRepairRecord.equipmentId,
+                floor: newRepairRecord.floor,
+                location: newRepairRecord.location,
+                reporterEmail: newRepairRecord.email,
+                urgency: newRepairRecord.urgency,
+                issue: newRepairRecord.description
+            });
+
+            repairList.unshift(newRepairRecord);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = "送出報修單";
+            this.reset();
+            closeModal("newReportModal");
+            setRepairFilter("ALL");
+            refreshDashboardUI();
+            showToast(`報修單 ${newTicketId} 已送出並寫入 Google 試算表！`);
+        });
+
+        // 通用工具函式
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add("hidden");
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const el = document.getElementById("toastNotification");
+            document.getElementById("toastMessage").textContent = msg;
+            el.classList.remove("translate-y-20", "opacity-0");
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                el.classList.add("translate-y-20", "opacity-0");
+            }, 3200);
+        }
+
+        function escapeHTML(str) {
+            return String(str || "").replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag] || tag));
+        }
+
+        // 頁面載入時立即透過 Promise.all + fetch() 執行雙 API HTTP GET 讀取
+        window.addEventListener("DOMContentLoaded", () => {
+            loadDualSheetData();
+        });
+    </script>
+</body>
+</html>
