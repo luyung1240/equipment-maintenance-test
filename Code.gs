@@ -119,3 +119,17 @@ function sheetToJson(sheet) {
   }
   return list;
 }
+function testSendEmail() {
+  sendRepairEmailNotification({
+    ticketId: "TEST-001",
+    urgency: "緊急",
+    equipmentName: "箱型冷氣機",
+    equipmentId: "ENG-03F-AHU02",
+    floor: "3F",
+    location: "302 電腦教室",
+    issue: "系統自動寄信功能測試",
+    reporterName: "測試人員",
+    reporterEmail: "luyung1240@gmail.com",
+    timestamp: "2026-12-15 15:10"
+  });
+}
