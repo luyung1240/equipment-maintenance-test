@@ -33,7 +33,7 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- 頂部導覽列：系統標題、雙 API 連線狀態、API 設定按鈕、我要報修按鈕 -->
+    <!-- 頂部導覽列：系統標題、雙 API 連線狀態、維修人員登入、檢視 API、我要報修按鈕 -->
     <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
             <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -61,6 +61,14 @@
 
                 <!-- 右側：功能按鈕組 -->
                 <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- 新增：維修人員登入 / 登出按鈕 -->
+                    <button id="staffAuthBtn" onclick="handleStaffAuthButtonClick()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                        </svg>
+                        <span id="staffAuthBtnText">維修人員登入</span>
+                    </button>
+
                     <button onclick="openApiInspectorModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
@@ -97,7 +105,7 @@
     <!-- 主內容容器 -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-        <!-- 1. 上方 4 張 KPI 數據卡片（完全對應手繪草圖上方四格） -->
+        <!-- 1. 上方 4 張 KPI 數據卡片 -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4" aria-label="報修統計指標">
             <!-- 卡片 1：報修設備總數 -->
             <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/90 flex flex-col justify-between">
@@ -150,16 +158,16 @@
             </div>
         </section>
 
-        <!-- 2. 中間雙欄主區塊：左側「報修表」 + 右側「修繕進度長條圖」（完全對齊草圖中段） -->
+        <!-- 2. 中間雙欄主區塊：左側「報修表」 + 右側「修繕進度圓餅圖」 -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
             <!-- 左側：報修表卡片 (7 欄) -->
             <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200/90 flex flex-col overflow-hidden">
                 <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex flex-wrap items-center gap-2">
                             <span>📋 報修表</span>
-                            <span class="text-xs font-normal text-slate-400">（勾選核取方塊可填寫修繕紀錄並更新進度）</span>
+                            <span id="staffLockHint" class="text-xs font-normal text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">🔒 勾選完工需登入維修人員</span>
                         </h2>
                     </div>
 
@@ -221,7 +229,7 @@
 
         </section>
 
-        <!-- 2.5 新增區塊：設備損壞程度與修繕次數排行（前 10 名）橫向長條圖 -->
+        <!-- 2.5 設備損壞程度與修繕次數排行（前 10 名）橫向長條圖 -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-5">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                 <div>
@@ -250,7 +258,7 @@
             </div>
         </section>
 
-        <!-- 3. 下方「設備查詢」區塊（對應草圖右下區塊：查找設備資料及查看修繕紀錄） -->
+        <!-- 3. 下方「設備查詢」區塊 -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
             <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
@@ -312,74 +320,47 @@
     </main>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 1：API 網址設定視窗 (貼上兩份 Google 試算表網址 + Google 表單網址)       -->
+    <!-- 新增彈窗：維修人員 PIN 碼登入驗證視窗                                      -->
     <!-- ========================================================================= -->
-    <div id="apiConfigModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200">
+    <div id="staffLoginModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
             <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
                 <div>
-                    <h3 class="text-base font-bold">⚙️ 雙 Google 試算表 API 與報修表單設定</h3>
-                    <p class="text-xs text-slate-400 mt-0.5">支援 Google 試算表「發佈到網路 (.csv)」網址或 Apps Script JSON 網址</p>
+                    <h3 class="text-base font-bold">🔐 維修人員身分驗證</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">登入後可解鎖「勾選完成修繕」與紀錄填寫權限</p>
                 </div>
-                <button onclick="closeModal('apiConfigModal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
+                <button onclick="closeModal('staffLoginModal')" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
             </div>
 
-            <form id="apiConfigForm" class="p-5 space-y-4 text-xs sm:text-sm">
+            <form id="staffLoginForm" class="p-5 space-y-4 text-xs sm:text-sm">
                 <div>
-                    <label class="block font-bold text-slate-700 mb-1">
-                        1. 《校園大樓設備清冊》API 網址 (CSV 或 JSON)
-                    </label>
-                    <input type="url" id="inputInventoryUrl" placeholder="留空則使用內建 30 筆模擬清冊 API (https://docs.google.com/spreadsheets/d/.../pub?output=csv)"
-                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
+                    <label class="block font-bold text-slate-700 mb-1">請輸入維修人員 PIN 碼 <span class="text-rose-500">*</span></label>
+                    <input type="password" id="staffPinInput" required placeholder="請輸入 PIN 碼（Demo 預設：2026）"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono tracking-widest text-center text-base">
+                    <p id="staffLoginError" class="hidden text-xs text-rose-600 font-medium mt-1.5">⚠️ PIN 碼錯誤，請重新輸入</p>
                 </div>
 
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">
-                        2. 《校園大樓設備修繕紀錄》API 網址 (CSV 或 JSON)
-                    </label>
-                    <input type="url" id="inputRepairsUrl" placeholder="留空則使用內建 15 筆模擬修繕紀錄 API (https://docs.google.com/spreadsheets/d/.../pub?output=csv)"
-                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
-                </div>
-
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">
-                        3. （選填）「我要報修」外部 Google 表單網址
-                    </label>
-                    <input type="url" id="inputGoogleFormUrl" placeholder="若填寫此網址，點擊「我要報修」將直接開啟 Google 表單；留空則開啟內建報修表單彈窗"
-                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs">
-                </div>
-
-                <div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-800 leading-relaxed">
-                    <strong>💡 如何取得 Google 試算表 CSV 網址？</strong><br>
-                    打開試算表 → 點選左上角「檔案」→「分享」→「發佈到網路」→ 格式選擇「逗號分隔值 (.csv)」→ 按下發佈並複製網址貼上即可。系統會透過 <code class="bg-white px-1 rounded">Promise.all([fetch(), fetch()])</code> 同時載入兩張表。
-                </div>
-
-                <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
-                    <button type="button" onclick="resetApiConfig()" class="px-3.5 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-medium cursor-pointer text-xs">
-                        一鍵重置為預設模擬資料
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('staffLoginModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer">
+                        取消
                     </button>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="closeModal('apiConfigModal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium cursor-pointer text-xs">
-                            取消
-                        </button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer text-xs">
-                            儲存並立即重新連線
-                        </button>
-                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold cursor-pointer">
+                        驗證並登入
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 2：「我要報修」表單視窗（完全對應草圖左側「填寫資料」欄位）             -->
+    <!-- 彈窗 2：「我要報修」表單視窗                                               -->
     <!-- ========================================================================= -->
     <div id="newReportModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
             <div class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between">
                 <div>
                     <h3 class="text-base font-bold">📝 我要報修 — 填寫設備故障資料</h3>
-                    <p class="text-xs text-blue-100 mt-0.5">選擇設備將自動帶入設備編號與位置，送出後即時更新報修表與圖表</p>
+                    <p class="text-xs text-blue-100 mt-0.5">送出後將自動寫入試算表並發送 Email 通知維修人員</p>
                 </div>
                 <button onclick="closeModal('newReportModal')" class="text-blue-100 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
             </div>
@@ -515,9 +496,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 5：API 來源與解析 JSON 檢視視窗（供作業 2 驗證 HTTP GET 資料來源）      -->
-    <!-- ========================================================================= -->
-    <!-- 彈窗 1：API 來源與解析 JSON 檢視視窗（供作業 2 驗證 HTTP GET 資料來源）      -->
+    <!-- 彈窗 5：API 來源與解析 JSON 檢視視窗                                       -->
     <!-- ========================================================================= -->
     <div id="apiInspectorModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
@@ -555,27 +534,90 @@
     <!-- 頁尾 -->
     <footer class="bg-white border-t border-slate-200 py-4 mt-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-            <p>AEC 產業中的 APP 開發 — 作業 2：API 資料視覺化與校園設備報修儀表板</p>
-            <p>架構：單一 Google Sheets 雙分頁（Equipments + Repairs）Apps Script JSON API</p>
+            <p>AEC 產業中的 APP 開發 — 校園大樓設備報修與維護管理系統</p>
+            <p>架構：Google Sheets 雙分頁 API + 自動 Email 通知 + 維修人員權限驗證</p>
         </div>
     </footer>
 
     <script>
         /**
          * ============================================================================
-         * 1. 已綁定之單一 Google 試算表雙分頁 Apps Script API 端點（同時支援 GET 與 POST）
+         * 1. 已綁定之單一 Google 試算表雙分頁 Apps Script API 端點 & 維修人員 PIN 碼
          * ============================================================================
          */
         const UNIFIED_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzIIOULSzbvzVHtmvKEu2dU7BL-nCfOZelSuojaV0w6GbdJ68Hry5Ba2u90It9mCrQx5Q/exec";
         const LOCAL_CACHE_KEY = "campus_fm_unified_repairs_v1";
+        
+        // ★ 維修人員登入預設 PIN 碼（可依需求修改）
+        const STAFF_LOGIN_PIN = "2026";
+        const STAFF_AUTH_SESSION_KEY = "campus_fm_staff_authenticated";
 
         // 全域應用程式狀態
         let inventoryList = [];
         let repairList = [];
-        let currentRepairTab = "ALL"; // ALL | PENDING | COMPLETED | URGENT
+        let currentRepairTab = "ALL";
         let progressChart = null;
         let damageRankingChart = null;
         let pendingCheckboxElement = null;
+        let pendingTicketAfterLogin = null;
+
+        /**
+         * ============================================================================
+         * 1.2 維修人員登入驗證與權限控制邏輯
+         * ============================================================================
+         */
+        function isStaffAuthenticated() {
+            return sessionStorage.getItem(STAFF_AUTH_SESSION_KEY) === "true";
+        }
+
+        function updateStaffAuthUI() {
+            const btn = document.getElementById("staffAuthBtn");
+            const btnText = document.getElementById("staffAuthBtnText");
+            const lockHint = document.getElementById("staffLockHint");
+
+            if (isStaffAuthenticated()) {
+                btn.className = "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer";
+                btnText.textContent = "✓ 維修人員已登入（登出）";
+                lockHint.textContent = "🔓 已驗證維修人員權限（勾選可填寫完工紀錄）";
+                lockHint.className = "text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200";
+            } else {
+                btn.className = "bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer";
+                btnText.textContent = "維修人員登入";
+                lockHint.textContent = "🔒 勾選完工需登入維修人員";
+                lockHint.className = "text-xs font-normal text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200";
+            }
+        }
+
+        function handleStaffAuthButtonClick() {
+            if (isStaffAuthenticated()) {
+                sessionStorage.removeItem(STAFF_AUTH_SESSION_KEY);
+                updateStaffAuthUI();
+                showToast("已登出維修人員帳號，切換為一般訪客檢視模式");
+            } else {
+                openStaffLoginModal();
+            }
+        }
+
+        function openStaffLoginModal() {
+            document.getElementById("staffPinInput").value = "";
+            document.getElementById("staffLoginError").classList.add("hidden");
+            document.getElementById("staffLoginModal").classList.remove("hidden");
+            setTimeout(() => document.getElementById("staffPinInput").focus(), 100);
+        }
+
+        document.getElementById("staffLoginForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+            const enteredPin = document.getElementById("staffPinInput").value.trim();
+            if (enteredPin === STAFF_LOGIN_PIN) {
+                sessionStorage.setItem(STAFF_AUTH_SESSION_KEY, "true");
+                closeModal("staffLoginModal");
+                updateStaffAuthUI();
+                showToast("維修人員驗證成功！已解鎖工單完工登錄權限");
+            } else {
+                document.getElementById("staffLoginError").classList.remove("hidden");
+                document.getElementById("staffPinInput").select();
+            }
+        });
 
         /**
          * ============================================================================
@@ -585,7 +627,6 @@
         async function postToGoogleSheet(payload) {
             saveLocalPendingChanges(payload);
 
-            // 使用單一 fetch no-cors 送出純文字 JSON，確保每次操作只寫入一筆紀錄
             try {
                 await fetch(UNIFIED_SHEET_API_URL, {
                     method: "POST",
@@ -649,7 +690,6 @@
                 const cache = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '{"added":[],"updated":{}}');
                 const remoteIds = new Set(remoteRepairs.map(r => r.ticketId));
 
-                // 若雲端已經包含該筆新增工單，就從本地待同步清單移除
                 cache.added = (cache.added || []).filter(item => !remoteIds.has(item.ticketId));
                 localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cache));
 
@@ -687,7 +727,6 @@
             const startTime = performance.now();
 
             try {
-                // 發送 HTTP GET 請求至 Apps Script 雙分頁端點
                 const response = await fetch(`${UNIFIED_SHEET_API_URL}?_t=${Date.now()}`, {
                     method: "GET"
                 });
@@ -702,7 +741,6 @@
 
                 const elapsed = Math.round(performance.now() - startTime);
 
-                // 解析第一個分頁：Equipments（設備清冊）
                 inventoryList = rawInventory
                     .filter(item => item.id && item.name && !String(item.id).trim().startsWith("R-"))
                     .map(item => ({
@@ -720,7 +758,6 @@
                         repairLog: String(item.repairLog || "").trim()
                     }));
 
-                // 解析第二個分頁：Repairs（修繕紀錄）
                 const parsedRepairs = rawRepairs
                     .filter(item => (item.ticketId || item.equipmentId || item.id) && (item.issue || item.description || item.reporterName))
                     .map((item, idx) => {
@@ -747,10 +784,7 @@
                         };
                     });
 
-                // 合併剛送出尚未寫完的本地暫存
                 repairList = mergeWithLocalCache(parsedRepairs);
-
-                // 雙表狀態交叉連動
                 syncInventoryWithRepairs();
 
                 modeBadge.textContent = "已連線雙分頁 JSON API • HTTP 200 OK";
@@ -774,7 +808,6 @@
             }
         }
 
-        // 格式化 Google Apps Script 輸出的日期字串（若為 ISO 時間格式則轉為 YYYY-MM-DD）
         function formatSheetDate(val) {
             if (!val) return "-";
             const str = String(val).trim();
@@ -840,7 +873,7 @@
 
         /**
          * ============================================================================
-         * 5. 中間左側「報修表」渲染與「勾選完成填寫修繕紀錄」邏輯
+         * 5. 中間左側「報修表」渲染與「勾選完成填寫修繕紀錄」邏輯（含權限驗證）
          * ============================================================================
          */
         function setRepairFilter(tabName) {
@@ -861,11 +894,6 @@
             const tbody = document.getElementById("repairTableBody");
             tbody.innerHTML = "";
 
-            // 定義優先權權重函式：
-            // 1: 未完成 + 緊急
-            // 2: 未完成 + 不緊急
-            // 3: 完成 + 緊急
-            // 4: 完成 + 不緊急
             const getSortPriority = (item) => {
                 const isUrgent = item.urgency === "緊急";
                 if (!item.completed && isUrgent) return 1;
@@ -938,6 +966,14 @@
         }
 
         function handleRepairCheckboxChange(ticketId, checkboxEl) {
+            // ★ 權限檢核：若尚未登入維修人員，還原勾選狀態並跳出登入驗證視窗
+            if (!isStaffAuthenticated()) {
+                checkboxEl.checked = !checkboxEl.checked;
+                showToast("🔒 權限受限：請先登入維修人員帳號才能變更修繕狀態");
+                openStaffLoginModal();
+                return;
+            }
+
             const ticket = repairList.find(t => t.ticketId === ticketId);
             if (!ticket) return;
 
@@ -1065,11 +1101,10 @@
 
         /**
          * ============================================================================
-         * 6.5 新增：「設備修繕次數排行（前 10 名）」橫向長條圖（≥3 次標示橘紅色汰換警訊）
+         * 6.5 設備修繕次數排行（前 10 名）橫向長條圖（≥3 次標示橘紅色汰換警訊）
          * ============================================================================
          */
         function renderDamageRankingChart() {
-            // 依據設備編號與名稱統計累計修繕次數
             const countMap = new Map();
 
             repairList.forEach(r => {
@@ -1085,14 +1120,12 @@
                 countMap.get(key).count += 1;
             });
 
-            // 依修繕次數由多到少排序，取前 10 名
             const top10 = Array.from(countMap.values())
                 .sort((a, b) => b.count - a.count)
                 .slice(0, 10);
 
             const labels = top10.map(item => item.name);
             const counts = top10.map(item => item.count);
-            // 累計 3 次（含）以上使用橘紅色 (#c2410c) 警訊，否則使用深藍綠色 (#0f766e)
             const barColors = top10.map(item => item.count >= 3 ? "#c2410c" : "#0f766e");
 
             if (damageRankingChart) {
@@ -1157,7 +1190,6 @@
                 }
             });
 
-            // 更新圖表下方汰換警訊文字提示
             const warningItems = Array.from(countMap.values())
                 .filter(item => item.count >= 3)
                 .sort((a, b) => b.count - a.count);
@@ -1313,7 +1345,6 @@
             });
         }
 
-        // 當使用者在報修表單選擇設備時，自動帶入設備編號與位置
         document.getElementById("repEquipSelect").addEventListener("change", function() {
             const eq = inventoryList.find(item => item.id === this.value);
             if (eq) {
@@ -1362,7 +1393,6 @@
             submitBtn.disabled = true;
             submitBtn.textContent = "寫入 Google 試算表中...";
 
-            // 呼叫 Google Apps Script HTTP POST 將新報修單新增至試算表最末列
             await postToGoogleSheet({
                 action: "addRepair",
                 ticketId: newRepairRecord.ticketId,
@@ -1385,7 +1415,7 @@
             closeModal("newReportModal");
             setRepairFilter("ALL");
             refreshDashboardUI();
-            showToast(`報修單 ${newTicketId} 已送出並寫入 Google 試算表！`);
+            showToast(`報修單 ${newTicketId} 已送出，並自動發送 Email 通知維修人員！`);
         });
 
         // 通用工具函式
@@ -1410,8 +1440,9 @@
             }[tag] || tag));
         }
 
-        // 頁面載入時立即透過 Promise.all + fetch() 執行雙 API HTTP GET 讀取
+        // 頁面載入時初始化權限狀態並執行雙 API HTTP GET 讀取
         window.addEventListener("DOMContentLoaded", () => {
+            updateStaffAuthUI();
             loadDualSheetData();
         });
     </script>
