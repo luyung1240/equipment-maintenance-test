@@ -61,7 +61,7 @@
 
                 <!-- 右側：功能按鈕組 -->
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <!-- 新增：維修人員登入 / 登出按鈕 -->
+                    <!-- 維修人員登入 / 登出按鈕 -->
                     <button id="staffAuthBtn" onclick="handleStaffAuthButtonClick()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
@@ -320,7 +320,7 @@
     </main>
 
     <!-- ========================================================================= -->
-    <!-- 新增彈窗：維修人員 PIN 碼登入驗證視窗                                      -->
+    <!-- 彈窗：維修人員 PIN 碼登入驗證視窗                                           -->
     <!-- ========================================================================= -->
     <div id="staffLoginModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-slate-200">
@@ -353,11 +353,11 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 2：「我要報修」表單視窗                                               -->
+    <!-- 彈窗 2：「我要報修」表單視窗（升級為 4 層連動篩選 + 現場故障圖片上傳）      -->
     <!-- ========================================================================= -->
     <div id="newReportModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200">
-            <div class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between shrink-0">
                 <div>
                     <h3 class="text-base font-bold">📝 我要報修 — 填寫設備故障資料</h3>
                     <p class="text-xs text-blue-100 mt-0.5">送出後將自動寫入試算表並發送 Email 通知維修人員</p>
@@ -365,7 +365,7 @@
                 <button onclick="closeModal('newReportModal')" class="text-blue-100 hover:text-white p-1.5 rounded-lg cursor-pointer">✕</button>
             </div>
 
-            <form id="reportSubmissionForm" class="p-5 space-y-3.5 text-xs sm:text-sm">
+            <form id="reportSubmissionForm" class="p-5 space-y-3.5 text-xs sm:text-sm overflow-y-auto flex-1">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">姓名 <span class="text-rose-500">*</span></label>
@@ -379,23 +379,45 @@
                     </div>
                 </div>
 
-                <div>
-                    <label class="block font-bold text-slate-700 mb-1">報修設備（從設備清冊選擇） <span class="text-rose-500">*</span></label>
-                    <select id="repEquipSelect" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="">-- 請選擇故障設備 --</option>
-                    </select>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">（選填）設備編號</label>
-                        <input type="text" id="repEquipId" placeholder="自動帶入，如 ENG-01F-AHU01"
-                            class="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl font-mono text-xs text-slate-700">
+                <!-- ★ 升級：四層連動篩選區塊（樓層 -> 教室空間 -> 設備 -> 設備編號） -->
+                <div class="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80 space-y-3">
+                    <div class="text-xs font-bold text-slate-700 flex items-center justify-between">
+                        <span>📍 報修設備階層篩選（依序選擇）<span class="text-rose-500">*</span></span>
+                        <span class="text-[11px] font-normal text-slate-400">樓層 → 空間 → 設備 → 編號</span>
                     </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">報修位置 <span class="text-rose-500">*</span></label>
-                        <input type="text" id="repLocation" required placeholder="自動帶入或手動補充位置"
-                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- 第 1 層：樓層 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">1. 樓層 <span class="text-rose-500">*</span></label>
+                            <select id="cascadeFloor" required class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs">
+                                <option value="">-- 選擇樓層 --</option>
+                            </select>
+                        </div>
+
+                        <!-- 第 2 層：教室空間 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">2. 教室 / 空間 <span class="text-rose-500">*</span></label>
+                            <select id="cascadeLocation" required disabled class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400">
+                                <option value="">-- 先選樓層 --</option>
+                            </select>
+                        </div>
+
+                        <!-- 第 3 層：設備名稱 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">3. 設備名稱 <span class="text-rose-500">*</span></label>
+                            <select id="cascadeEquipName" required disabled class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-xs disabled:bg-slate-100 disabled:text-slate-400">
+                                <option value="">-- 先選空間 --</option>
+                            </select>
+                        </div>
+
+                        <!-- 第 4 層：設備編號 -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">4. 設備編號 <span class="text-rose-500">*</span></label>
+                            <select id="cascadeEquipId" required disabled class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-xs disabled:bg-slate-100 disabled:text-slate-400">
+                                <option value="">-- 先選設備 --</option>
+                            </select>
+                        </div>
                     </div>
                 </div>
 
@@ -419,8 +441,28 @@
 
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">故障狀況描述 <span class="text-rose-500">*</span></label>
-                    <textarea id="repDesc" rows="3" required placeholder="請簡述設備異常狀況，例如：冷氣無冷風、投影機閃爍無法顯示..."
+                    <textarea id="repDesc" rows="2" required placeholder="請簡述設備異常狀況，例如：冷氣無冷風、投影機閃爍無法顯示..."
                         class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <!-- ★ 新增：現場故障圖片上傳與即時預覽 -->
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">（選填）上傳現場故障照片</label>
+                    <div class="flex items-center gap-3">
+                        <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 bg-slate-50 hover:bg-blue-50 border border-dashed border-slate-300 hover:border-blue-400 rounded-xl cursor-pointer transition text-xs text-slate-600">
+                            <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                            </svg>
+                            <span id="photoFileNameLabel">點擊選擇圖片或拍照（自動壓縮上傳）</span>
+                            <input type="file" id="repPhotoInput" accept="image/*" class="hidden">
+                        </label>
+                        <button type="button" id="clearPhotoBtn" onclick="clearSelectedPhoto()" class="hidden px-2.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-medium cursor-pointer">
+                            移除
+                        </button>
+                    </div>
+                    <div id="photoPreviewContainer" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-100 max-h-36 flex items-center justify-center">
+                        <img id="photoPreviewImg" src="" alt="故障照片預覽" class="max-h-36 object-contain">
+                    </div>
                 </div>
 
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
@@ -432,6 +474,21 @@
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- 彈窗：檢視單筆報修「現場照片大圖」視窗                                      -->
+    <!-- ========================================================================= -->
+    <div id="photoViewerModal" class="fixed inset-0 z-50 hidden bg-slate-900/80 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeModal('photoViewerModal')">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-slate-200" onclick="event.stopPropagation()">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <h3 id="photoViewerTitle" class="text-sm font-bold">📷 現場故障照片檢視</h3>
+                <button onclick="closeModal('photoViewerModal')" class="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">✕</button>
+            </div>
+            <div class="p-4 bg-slate-100 flex items-center justify-center max-h-[75vh] overflow-auto">
+                <img id="photoViewerImg" src="" alt="現場照片大圖" class="max-w-full max-h-[70vh] rounded-lg shadow-sm object-contain">
+            </div>
         </div>
     </div>
 
@@ -548,7 +605,7 @@
         const UNIFIED_SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzIIOULSzbvzVHtmvKEu2dU7BL-nCfOZelSuojaV0w6GbdJ68Hry5Ba2u90It9mCrQx5Q/exec";
         const LOCAL_CACHE_KEY = "campus_fm_unified_repairs_v1";
         
-        // ★ 維修人員登入預設 PIN 碼（可依需求修改）
+        // 維修人員登入預設 PIN 碼
         const STAFF_LOGIN_PIN = "2026";
         const STAFF_AUTH_SESSION_KEY = "campus_fm_staff_authenticated";
 
@@ -559,7 +616,7 @@
         let progressChart = null;
         let damageRankingChart = null;
         let pendingCheckboxElement = null;
-        let pendingTicketAfterLogin = null;
+        let compressedPhotoDataUrl = ""; // 暫存壓縮後的 Base64 圖片字串
 
         /**
          * ============================================================================
@@ -621,7 +678,7 @@
 
         /**
          * ============================================================================
-         * 1.5 單一穩定通道寫入 Google Apps Script（避免重複送出兩筆）
+         * 1.5 單一穩定通道寫入 Google Apps Script
          * ============================================================================
          */
         async function postToGoogleSheet(payload) {
@@ -662,7 +719,8 @@
                         completed: false,
                         repairNote: "",
                         repairCause: "",
-                        repairAction: ""
+                        repairAction: "",
+                        photoData: payload.photoData || ""
                     });
                 } else if (payload.action === "updateRepair") {
                     cache.updated[payload.ticketId] = {
@@ -780,7 +838,8 @@
                             completed: isDone,
                             repairNote: String(item.repairNote || "").trim(),
                             repairCause: String(item["報修原因"] || item.repairCause || "").trim(),
-                            repairAction: String(item["處理(修繕)方式"] || item.repairAction || "").trim()
+                            repairAction: String(item["處理(修繕)方式"] || item.repairAction || "").trim(),
+                            photoData: String(item["照片資料"] || item.photoData || "").trim()
                         };
                     });
 
@@ -792,7 +851,7 @@
                 latencyText.textContent = `GET 200 OK (${elapsed}ms) • 清冊 ${inventoryList.length} 筆 / 工單 ${repairList.length} 筆`;
                 latencyText.className = "font-mono text-emerald-400";
 
-                populateReportEquipmentDropdown();
+                initCascadeFloorDropdown();
                 refreshDashboardUI();
                 showToast(`已成功讀取雙分頁資料：設備清冊 ${inventoryList.length} 筆、修繕紀錄 ${repairList.length} 筆`);
 
@@ -873,7 +932,7 @@
 
         /**
          * ============================================================================
-         * 5. 中間左側「報修表」渲染與「勾選完成填寫修繕紀錄」邏輯（含權限驗證）
+         * 5. 中間左側「報修表」渲染與「勾選完成填寫修繕紀錄」邏輯
          * ============================================================================
          */
         function setRepairFilter(tabName) {
@@ -927,6 +986,12 @@
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">🚨 緊急</span>`
                     : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">不緊急</span>`;
 
+                const photoBtnHtml = (ticket.photoData && ticket.photoData.startsWith("data:image"))
+                    ? `<button type="button" onclick="openPhotoViewer('${escapeHTML(ticket.ticketId)}')" class="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-0.5 rounded-md transition cursor-pointer">
+                         📷 檢視現場照片
+                       </button>`
+                    : "";
+
                 const logDisplay = (ticket.repairAction || ticket.repairNote)
                     ? `<div class="mt-1.5 text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200/80 rounded-lg px-2.5 py-1.5">
                          <span class="font-bold">✓ 處理方式：</span>${escapeHTML(ticket.repairAction || ticket.repairNote)}
@@ -958,6 +1023,7 @@
                         <div class="text-[11px] text-slate-400 mt-0.5">
                             報修人：${escapeHTML(ticket.reporterName)} (${escapeHTML(ticket.reportDate)})
                         </div>
+                        ${photoBtnHtml}
                         ${logDisplay}
                     </td>
                 `;
@@ -965,8 +1031,15 @@
             });
         }
 
+        function openPhotoViewer(ticketId) {
+            const ticket = repairList.find(t => t.ticketId === ticketId);
+            if (!ticket || !ticket.photoData) return;
+            document.getElementById("photoViewerTitle").textContent = `📷 現場照片 — ${ticket.equipmentName} (${ticket.ticketId})`;
+            document.getElementById("photoViewerImg").src = ticket.photoData;
+            document.getElementById("photoViewerModal").classList.remove("hidden");
+        }
+
         function handleRepairCheckboxChange(ticketId, checkboxEl) {
-            // ★ 權限檢核：若尚未登入維修人員，還原勾選狀態並跳出登入驗證視窗
             if (!isStaffAuthenticated()) {
                 checkboxEl.checked = !checkboxEl.checked;
                 showToast("🔒 權限受限：請先登入維修人員帳號才能變更修繕狀態");
@@ -1301,6 +1374,9 @@
                                 : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-bold">● 待修繕 (${escapeHTML(t.urgency)})</span>`}
                         </div>
                         <p class="text-slate-700"><strong class="text-slate-900">異常描述：</strong>${escapeHTML(t.description)}</p>
+                        ${(t.photoData && t.photoData.startsWith("data:image"))
+                            ? `<div><img src="${t.photoData}" alt="故障現場照" onclick="openPhotoViewer('${escapeHTML(t.ticketId)}')" class="max-h-32 rounded-lg border border-slate-200 cursor-pointer hover:opacity-90"></div>`
+                            : ""}
                         <p class="text-slate-600"><strong class="text-slate-900">報修原因診斷：</strong>${t.repairCause ? escapeHTML(t.repairCause) : "<span class='text-slate-400'>尚待工程人員檢測填寫</span>"}</p>
                         <p class="text-emerald-800 bg-emerald-50/70 p-2 rounded-lg"><strong class="text-emerald-900">處理（修繕）方式：</strong>${(t.repairAction || t.repairNote) ? escapeHTML(t.repairAction || t.repairNote) : "<span class='text-slate-400'>尚未完成修繕處理</span>"}</p>
                     </div>
@@ -1316,10 +1392,12 @@
 
         /**
          * ============================================================================
-         * 8. 「我要報修」表單與「檢視 API 來源」彈窗互動邏輯
+         * 8. 「我要報修」四層連動篩選（樓層->教室空間->設備->設備編號）與圖片壓縮上傳
          * ============================================================================
          */
         function openNewReportModal() {
+            initCascadeFloorDropdown();
+            clearSelectedPhoto();
             document.getElementById("newReportModal").classList.remove("hidden");
         }
 
@@ -1328,46 +1406,197 @@
             document.getElementById("jsonPreviewCount").textContent = `清冊 ${inventoryList.length} 筆 / 工單 ${repairList.length} 筆`;
             const previewPayload = {
                 equipments_sample: inventoryList.slice(0, 2),
-                repairs_sample: repairList.slice(0, 2)
+                repairs_sample: repairList.slice(0, 2).map(r => ({
+                    ...r,
+                    photoData: r.photoData ? "[Base64 Image Data]" : ""
+                }))
             };
             document.getElementById("rawJsonPreviewBox").textContent = JSON.stringify(previewPayload, null, 2);
             document.getElementById("apiInspectorModal").classList.remove("hidden");
         }
 
-        function populateReportEquipmentDropdown() {
-            const select = document.getElementById("repEquipSelect");
-            select.innerHTML = `<option value="">-- 請選擇故障設備 --</option>`;
-            inventoryList.forEach(eq => {
-                const option = document.createElement("option");
-                option.value = eq.id;
-                option.textContent = `[${eq.floor}] ${eq.name} (${eq.id} - ${eq.location})`;
-                select.appendChild(option);
+        // 第 1 層：初始化樓層選單
+        function initCascadeFloorDropdown() {
+            const floorSelect = document.getElementById("cascadeFloor");
+            const locSelect = document.getElementById("cascadeLocation");
+            const nameSelect = document.getElementById("cascadeEquipName");
+            const idSelect = document.getElementById("cascadeEquipId");
+
+            const uniqueFloors = [...new Set(inventoryList.map(eq => eq.floor).filter(Boolean))].sort();
+            floorSelect.innerHTML = `<option value="">-- 選擇樓層 --</option>`;
+            uniqueFloors.forEach(fl => {
+                const opt = document.createElement("option");
+                opt.value = fl;
+                opt.textContent = fl;
+                floorSelect.appendChild(opt);
             });
+
+            locSelect.innerHTML = `<option value="">-- 先選樓層 --</option>`;
+            locSelect.disabled = true;
+            nameSelect.innerHTML = `<option value="">-- 先選空間 --</option>`;
+            nameSelect.disabled = true;
+            idSelect.innerHTML = `<option value="">-- 先選設備 --</option>`;
+            idSelect.disabled = true;
         }
 
-        document.getElementById("repEquipSelect").addEventListener("change", function() {
-            const eq = inventoryList.find(item => item.id === this.value);
-            if (eq) {
-                document.getElementById("repEquipId").value = eq.id;
-                document.getElementById("repLocation").value = `${eq.floor} ${eq.location}`;
-            } else {
-                document.getElementById("repEquipId").value = "";
-                document.getElementById("repLocation").value = "";
+        // 第 1 層變動 -> 載入第 2 層（教室空間）
+        document.getElementById("cascadeFloor").addEventListener("change", function() {
+            const selectedFloor = this.value;
+            const locSelect = document.getElementById("cascadeLocation");
+            const nameSelect = document.getElementById("cascadeEquipName");
+            const idSelect = document.getElementById("cascadeEquipId");
+
+            nameSelect.innerHTML = `<option value="">-- 先選空間 --</option>`;
+            nameSelect.disabled = true;
+            idSelect.innerHTML = `<option value="">-- 先選設備 --</option>`;
+            idSelect.disabled = true;
+
+            if (!selectedFloor) {
+                locSelect.innerHTML = `<option value="">-- 先選樓層 --</option>`;
+                locSelect.disabled = true;
+                return;
+            }
+
+            const locations = [...new Set(
+                inventoryList.filter(eq => eq.floor === selectedFloor).map(eq => eq.location).filter(Boolean)
+            )];
+
+            locSelect.innerHTML = `<option value="">-- 選擇教室/空間 --</option>`;
+            locations.forEach(loc => {
+                const opt = document.createElement("option");
+                opt.value = loc;
+                opt.textContent = loc;
+                locSelect.appendChild(opt);
+            });
+            locSelect.disabled = false;
+        });
+
+        // 第 2 層變動 -> 載入第 3 層（設備名稱）
+        document.getElementById("cascadeLocation").addEventListener("change", function() {
+            const selectedFloor = document.getElementById("cascadeFloor").value;
+            const selectedLoc = this.value;
+            const nameSelect = document.getElementById("cascadeEquipName");
+            const idSelect = document.getElementById("cascadeEquipId");
+
+            idSelect.innerHTML = `<option value="">-- 先選設備 --</option>`;
+            idSelect.disabled = true;
+
+            if (!selectedLoc) {
+                nameSelect.innerHTML = `<option value="">-- 先選空間 --</option>`;
+                nameSelect.disabled = true;
+                return;
+            }
+
+            const equipNames = [...new Set(
+                inventoryList
+                    .filter(eq => eq.floor === selectedFloor && eq.location === selectedLoc)
+                    .map(eq => eq.name)
+                    .filter(Boolean)
+            )];
+
+            nameSelect.innerHTML = `<option value="">-- 選擇故障設備 --</option>`;
+            equipNames.forEach(nm => {
+                const opt = document.createElement("option");
+                opt.value = nm;
+                opt.textContent = nm;
+                nameSelect.appendChild(opt);
+            });
+            nameSelect.disabled = false;
+        });
+
+        // 第 3 層變動 -> 載入第 4 層（設備編號，若只有一台則自動選取）
+        document.getElementById("cascadeEquipName").addEventListener("change", function() {
+            const selectedFloor = document.getElementById("cascadeFloor").value;
+            const selectedLoc = document.getElementById("cascadeLocation").value;
+            const selectedName = this.value;
+            const idSelect = document.getElementById("cascadeEquipId");
+
+            if (!selectedName) {
+                idSelect.innerHTML = `<option value="">-- 先選設備 --</option>`;
+                idSelect.disabled = true;
+                return;
+            }
+
+            const matchedDevices = inventoryList.filter(
+                eq => eq.floor === selectedFloor && eq.location === selectedLoc && eq.name === selectedName
+            );
+
+            idSelect.innerHTML = `<option value="">-- 選擇設備編號 --</option>`;
+            matchedDevices.forEach(dev => {
+                const opt = document.createElement("option");
+                opt.value = dev.id;
+                opt.textContent = dev.id;
+                idSelect.appendChild(opt);
+            });
+            idSelect.disabled = false;
+
+            // 若該教室只有一台該類型設備，貼心自動選中該編號
+            if (matchedDevices.length === 1) {
+                idSelect.value = matchedDevices[0].id;
             }
         });
+
+        // 圖片上傳與自動壓縮（確保可順利寫入 Google Sheets 儲存格）
+        document.getElementById("repPhotoInput").addEventListener("change", function(e) {
+            const file = e.target.files[0];
+            if (!file) {
+                clearSelectedPhoto();
+                return;
+            }
+
+            document.getElementById("photoFileNameLabel").textContent = `處理圖片中：${file.name}...`;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement("canvas");
+                    const MAX_WIDTH = 480; // 壓縮寬度上限，維持約 25KB~40KB 適合存入試算表
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height = Math.round((height * MAX_WIDTH) / width);
+                        width = MAX_WIDTH;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    compressedPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.65);
+                    document.getElementById("photoPreviewImg").src = compressedPhotoDataUrl;
+                    document.getElementById("photoPreviewContainer").classList.remove("hidden");
+                    document.getElementById("clearPhotoBtn").classList.remove("hidden");
+                    document.getElementById("photoFileNameLabel").textContent = `已附圖：${file.name}`;
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function clearSelectedPhoto() {
+            compressedPhotoDataUrl = "";
+            const input = document.getElementById("repPhotoInput");
+            if (input) input.value = "";
+            document.getElementById("photoPreviewImg").src = "";
+            document.getElementById("photoPreviewContainer").classList.add("hidden");
+            document.getElementById("clearPhotoBtn").classList.add("hidden");
+            document.getElementById("photoFileNameLabel").textContent = "點擊選擇圖片或拍照（自動壓縮上傳）";
+        }
 
         document.getElementById("reportSubmissionForm").addEventListener("submit", async function(e) {
             e.preventDefault();
             const submitBtn = this.querySelector('button[type="submit"]');
             const reporterName = document.getElementById("repName").value.trim();
             const email = document.getElementById("repEmail").value.trim();
-            const selectedId = document.getElementById("repEquipSelect").value;
-            const customId = document.getElementById("repEquipId").value.trim() || selectedId;
-            const locationText = document.getElementById("repLocation").value.trim();
+            const selectedFloor = document.getElementById("cascadeFloor").value;
+            const selectedLocation = document.getElementById("cascadeLocation").value;
+            const selectedEquipName = document.getElementById("cascadeEquipName").value;
+            const selectedEquipId = document.getElementById("cascadeEquipId").value;
             const urgency = document.querySelector('input[name="repUrgency"]:checked').value;
             const description = document.getElementById("repDesc").value.trim();
 
-            const eq = inventoryList.find(item => item.id === selectedId);
             const now = new Date();
             const dateCompact = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
             const dateTimeFormatted = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -1377,17 +1606,18 @@
                 ticketId: newTicketId,
                 reportDate: dateTimeFormatted,
                 reporterName: reporterName,
-                equipmentName: eq ? eq.name : "校園大樓設備",
-                equipmentId: customId,
-                floor: eq ? eq.floor : "1F",
-                location: eq ? eq.location : locationText,
+                equipmentName: selectedEquipName,
+                equipmentId: selectedEquipId,
+                floor: selectedFloor,
+                location: selectedLocation,
                 email: email,
                 urgency: urgency,
                 description: description,
                 completed: false,
                 repairNote: "",
                 repairCause: "",
-                repairAction: ""
+                repairAction: "",
+                photoData: compressedPhotoDataUrl
             };
 
             submitBtn.disabled = true;
@@ -1404,7 +1634,8 @@
                 location: newRepairRecord.location,
                 reporterEmail: newRepairRecord.email,
                 urgency: newRepairRecord.urgency,
-                issue: newRepairRecord.description
+                issue: newRepairRecord.description,
+                photoData: newRepairRecord.photoData
             });
 
             repairList.unshift(newRepairRecord);
@@ -1412,6 +1643,7 @@
             submitBtn.disabled = false;
             submitBtn.textContent = "送出報修單";
             this.reset();
+            clearSelectedPhoto();
             closeModal("newReportModal");
             setRepairFilter("ALL");
             refreshDashboardUI();
