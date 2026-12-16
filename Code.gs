@@ -1,7 +1,5 @@
-// ★ 請在這裡填入要接收報修通知的維修人員 Email（Demo 時建議填你自己的信箱方便現場展示）
 const STAFF_NOTIFICATION_EMAIL = "luyung1240@gmail.com";
 
-// 1. 讀取雙分頁最新 JSON 資料
 function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const equipSheet = ss.getSheetByName("Equipments") || ss.getSheets()[0];
@@ -16,7 +14,6 @@ function doGet(e) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// 2. 寫入新報修單（並自動寄信）與更新完工狀態
 function doPost(e) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -30,7 +27,7 @@ function doPost(e) {
     }
     const data = JSON.parse(rawBody);
 
-    // 動作 1：新增一筆報修單至 Repairs 分頁 + 自動發送 Email
+    // 動作 1：新增報修單（含 N 欄現場照片 Base64 字串）+ 自動發送 Email
     if (data.action === "addRepair") {
       const existingRows = repairSheet.getDataRange().getValues();
       const isDuplicate = existingRows.some(row => String(row[0]).trim() === String(data.ticketId).trim());
@@ -49,10 +46,10 @@ function doPost(e) {
           data.issue || "",
           false,
           "", // L欄：報修原因
-          ""  // M欄：處理(修繕)方式
+          "", // M欄：處理(修繕)方式
+          data.photoData || "" // N欄：現場故障照片 (壓縮後 DataURL)
         ]);
 
-        // ★ 自動發送 Email 通知維修人員
         sendRepairEmailNotification(data);
       }
       return ContentService
@@ -83,10 +80,10 @@ function doPost(e) {
   }
 }
 
-// 寄信輔助函式
 function sendRepairEmailNotification(data) {
   if (!STAFF_NOTIFICATION_EMAIL) return;
   const urgencyTag = data.urgency === "緊急" ? "【🚨 緊急報修】" : "【一般報修】";
+  const hasPhotoText = data.photoData ? "是（請至管理儀表板檢視現場照片）" : "無附圖";
   const subject = `${urgencyTag} 校園大樓設備報修通知 - ${data.equipmentName} (${data.ticketId})`;
   
   const body = `您好，校園大樓設備維護系統收到一筆新的報修工單：\n\n` +
@@ -95,6 +92,7 @@ function sendRepairEmailNotification(data) {
                `• 報修設備：${data.equipmentName} (${data.equipmentId})\n` +
                `• 所在位置：${data.floor} - ${data.location}\n` +
                `• 異常狀況：${data.issue}\n` +
+               `• 現場照片：${hasPhotoText}\n` +
                `• 報修人：${data.reporterName} (${data.reporterEmail || "未提供信箱"})\n` +
                `• 通報時間：${data.timestamp}\n\n` +
                `請前往維護管理儀表板檢視並進行派工：\n` +
@@ -103,7 +101,6 @@ function sendRepairEmailNotification(data) {
   MailApp.sendEmail(STAFF_NOTIFICATION_EMAIL, subject, body);
 }
 
-// 將工作表轉成 JSON 陣列
 function sheetToJson(sheet) {
   if (!sheet) return [];
   const rows = sheet.getDataRange().getValues();
