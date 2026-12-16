@@ -847,30 +847,13 @@
             }
         };
 
-        // 試算表常見中文設備與狀態自動英譯對照表（供英文模式顯示）
+        // 僅翻譯狀態與緊急程度；教室名稱與設備名稱維持試算表原始中文
         const DATA_EN_MAP = {
             "正常運作": "Operational",
             "待修繕": "Pending Repair",
             "已修繕": "Repaired",
             "緊急": "Urgent",
-            "不緊急": "Normal",
-            "箱型冷氣機": "Package Air Conditioner",
-            "分離式冷氣機": "Split-Type AC",
-            "吊隱式冷氣機": "Concealed Duct AC",
-            "高流明雷射投影機": "High-Lumen Laser Projector",
-            "短焦互動式投影機": "Short-Throw Interactive Projector",
-            "電動投影布幕": "Motorized Projection Screen",
-            "全熱交換器": "Energy Recovery Ventilator (ERV)",
-            "排風扇": "Exhaust Fan",
-            "飲水機": "Water Dispenser",
-            "冰溫熱飲水機": "Hot/Warm/Cold Water Dispenser",
-            "LED平板燈具": "LED Panel Light",
-            "緊急照明燈": "Emergency Exit Light",
-            "門禁讀卡機": "Access Control Card Reader",
-            "無線網路基地台 (AP)": "Wireless Access Point (AP)",
-            "擴音機與音響主機": "PA Amplifier & Audio System",
-            "消防受信總機": "Fire Alarm Control Panel",
-            "電梯控制主機": "Elevator Control Unit"
+            "不緊急": "Normal"
         };
 
         function t(key) {
@@ -880,18 +863,8 @@
         function translateValue(val) {
             if (currentLang === "zh" || !val) return val;
             const trimmed = String(val).trim();
-            if (DATA_EN_MAP[trimmed]) return DATA_EN_MAP[trimmed];
-            return trimmed
-                .replace("電腦教室", "Computer Lab")
-                .replace("階梯教室", "Lecture Hall")
-                .replace("研討室", "Seminar Room")
-                .replace("會議室", "Conference Room")
-                .replace("實驗室", "Lab")
-                .replace("走廊", "Corridor")
-                .replace("茶水間", "Pantry")
-                .replace("辦公室", "Office");
+            return DATA_EN_MAP[trimmed] || trimmed;
         }
-
         function toggleLanguage() {
             currentLang = currentLang === "zh" ? "en" : "zh";
             localStorage.setItem(LANG_STORAGE_KEY, currentLang);
